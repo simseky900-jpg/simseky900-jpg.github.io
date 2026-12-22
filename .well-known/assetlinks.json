@@ -1,0 +1,10 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.simseky900jpg.nesihlevha",
+    "sha256_cert_fingerprints": [
+      "46:66:7D:E9:E7:C5:99:57:3F:18:AC:7F:9E:31:26:DA:85:7A:F8:91:C3:49:BB:47:30:A4:9B:95:02:30:EE:27"
+    ]
+  }
+}]
