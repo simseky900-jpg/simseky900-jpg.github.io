@@ -136,7 +136,8 @@ function binaKatmani(map,opt){                          // opt.tile(key) -> Arra
     L.q=true;making++;try{const P=new Map(),[x0,y0,x1,y1]=L.v.b,n=33,s=Math.max(x1-x0,y1-y0,8)*1.06/(n-1),gx=(x0+x1)/2-s*(n-1)/2,gy=(y0+y1)/2-s*(n-1)/2,z=new Float32Array(n*n),inn=[];
       const need=new Set();for(const[i,j]of[[0,0],[n-1,0],[0,n-1],[n-1,n-1]]){const p=L.at(gx+i*s,gy+j*s);need.add(Math.floor(p[0])+'/'+Math.floor(p[1]))}await Promise.all([...need].map(async k=>P.set(k,await patch(...k.split('/').map(Number)))));
       for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=gx+i*s,y=gy+j*s,p=L.at(x,y),d=P.get(Math.floor(p[0])+'/'+Math.floor(p[1]));if(!d)continue;const u=(p[0]%1)*64,v=(p[1]%1)*64,a=u|0,b=v|0,f=u-a,e=v-b,o=b*66+a;z[j*n+i]=(d[o]*(1-f)+d[o+1]*f)*(1-e)+(d[o+66]*(1-f)+d[o+67]*f)*e;if(x>=x0-1&&x<=x1+1&&y>=y0-1&&y<=y1+1)inn.push(z[j*n+i])}
-      inn.sort((a,b)=>a-b);const w=L.v.z;L.z0=w==='deniz'?1.2:w==='max'?inn.at(-1)+1:w==='ort'?inn[inn.length>>1]:Math.min(inn[Math.floor(inn.length*.72)],inn[Math.floor(inn.length*.06)]+(L.v.u||4))||0;for(let i=0;i<z.length;i++)z[i]-=L.z0;
+      inn.sort((a,b)=>a-b);const w=L.v.z;L.z0=w==='deniz'?1.2:w==='max'?inn.at(-1)+1:w==='ort'?inn[inn.length>>1]:(L.v.t==='c'&&!L.v.u?Math.min(inn.at(-1)+.3,inn[Math.floor(inn.length*.06)]+11):Math.min(inn[Math.floor(inn.length*.72)],inn[Math.floor(inn.length*.06)]+(L.v.u||4)))||0;   // mosques stand on a terrace, so the ground never covers the courtyard
+        for(let i=0;i<z.length;i++)z[i]-=L.z0;
       const r=await run(L.id,{rot:L.v.k[2],P:L.v.P,e:L.v.e,g:{x:gx,y:gy,s,n,z}});if(!r||!gl){L.bad=true;return}
       L.n=r.n;L.vb=buf(gl.ARRAY_BUFFER,r.v);L.vao=gl.createVertexArray();gl.bindVertexArray(L.vao);gl.bindBuffer(gl.ARRAY_BUFFER,L.vb);L.ib=buf(gl.ELEMENT_ARRAY_BUFFER,r.i);attrs();gl.bindVertexArray(null);L.ok=true;dirty=true;map.triggerRepaint()}
     catch(e){console.warn('simge',L.id,e);L.bad=true}finally{making--;L.q=false;stand()}}
