@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="simge-192.png"><link rel="apple-touch-icon" href="simge-192.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="İstanbul"><meta name="theme-color" content="#b3175e">
+<title>İstanbul semtleri haritası</title>
+<meta name="claude:search" content="İstanbul'un üç boyutlu, kaydırmalı semt haritası: 1,17 milyon bina gerçek konumunda, çatı, pencere ve gölgeleriyle; uydu görüntülü zemin, camiler, kubbeler, ağaçlar. Güneş şeridiyle günün saati değişir. Semt arama, arazi kesiti, Boğaz boyunca uçuş vardır. Interactive 3D Istanbul neighbourhood map with 1.17 million extruded buildings, satellite ground, real terrain and sun shadows.">
+<link rel="preload" href="yazi/mona-sans-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="motor/maplibre-gl.css">
+<link rel="stylesheet" href="harita.css">
+</head>
+<body>
+<div id="map"></div>
+<div id="labels" aria-hidden="true"></div>
+
+<div id="col">
+  <header>
+    <h1>İstanbul semtleri</h1>
+    <div class="bar">
+      <input id="q" type="text" placeholder="Semt, mahalle, ilçe ara" autocomplete="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="list" aria-label="Semt, mahalle veya ilçe ara">
+      <button id="clear" type="button" aria-label="Aramayı kapat" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <svg id="lens" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+    </div>
+    <button id="fly" type="button"><span>Boğaz'ı uçarak geç</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
+  </header>
+  <div id="list" role="listbox" aria-label="Sonuçlar" hidden></div>
+  <aside id="card" aria-live="polite" hidden></aside>
+</div>
+
+<div id="tools">
+  <button id="zin" type="button" aria-label="Yakınlaştır"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button id="zout" type="button" aria-label="Uzaklaştır"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  <button id="tilt" type="button" aria-pressed="true" aria-label="Üç boyutlu bakış">3B</button>
+  <button id="north" type="button" aria-label="Kuzeyi yukarı al"><svg viewBox="0 0 24 24"><path class="n" d="M12 3l4.5 9h-9z"/><path d="M7.5 12h9L12 21z"/></svg></button>
+  <button id="home" type="button" aria-label="Bütün İstanbul'u göster"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+  <button id="lay" type="button" aria-label="Katmanlar ve kaynaklar" aria-expanded="false" aria-controls="layers"><svg viewBox="0 0 24 24"><path d="m12 4 9 5-9 5-9-5zM3 14l9 5 9-5"/></svg></button>
+</div>
+<section id="layers" aria-label="Katmanlar ve kaynaklar" hidden>
+  <div class="seg" role="group" aria-label="Zemin"><button id="g-uydu" type="button" aria-pressed="true">Gerçek</button><button id="g-maket" type="button" aria-pressed="false">Maket</button></div>
+  <label><input type="checkbox" id="l-es" checked>Eş yükselti eğrileri</label>
+  <label><input type="checkbox" id="l-ilce" checked>İlçe sınırları</label>
+  <label><input type="checkbox" id="l-mah" checked>Mahalle adları</label>
+  <label><input type="checkbox" id="l-ray">Raylı sistem ve vapur</label>
+  <p>Yol, bina, kıyı ve sınırlar: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları ve <a href="https://overturemaps.org">Overture Maps</a>, Aralık 2026. Yükseklik: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain Tiles</a>. Uydu: Copernicus Sentinel-2, 27 Temmuz 2026, işlenmiş. Merkezdeki semt konumları: Ahmet Kargın, @haritaverii.</p>
+  <p id="esri" hidden>Yakın plan fotoğraflar: Esri World Imagery (Esri, Vantor, Earthstar Geographics ve GIS kullanıcıları).</p>
+  <p>Bina yükseklikleri: yaklaşık yüzde 6'sı ölçülmüş ya da kat sayısı bilinen değer; ötekiler uydudan tahmin, <a href="https://github.com/zhu-xlab/GlobalBuildingAtlas">GlobalBuildingAtlas</a> (Zhu ve ark., TUM, CC BY-NC 4.0), bilinenlere göre düzeltildi. Pencereler ve cephe renkleri temsilidir; ağaçlar fotoğraftaki yeşilden türetilir, köprüler yayımlanmış ölçülerle yaklaşık çizildi. Arazi 1,5 kat abartılı.</p>
+</section>
+
+<div id="tour" hidden><p><b id="t-l"></b><b id="t-r"></b></p><button id="stop" type="button">Uçuşu bitir</button></div>
+
+<p id="src">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://overturemaps.org">Overture Maps</a></p>
+<footer id="sun">
+  <button id="play" type="button" aria-pressed="false" aria-label="Günü oynat"><svg viewBox="0 0 24 24"><path class="p" d="M8 5l11 7-11 7z"/><path class="s" d="M8 5v14M16 5v14"/></svg></button>
+  <div id="sky"><div id="ticks" aria-hidden="true"></div><output id="tag" for="hour"></output><input id="hour" type="range" min="0" max="1435" step="5" aria-label="Güneşin saati"></div>
+</footer>
+<script src="motor/maplibre-gl.js"></script>
+<script src="bina.js"></script>
+<script src="harita.js"></script>
+</body>
+</html>
