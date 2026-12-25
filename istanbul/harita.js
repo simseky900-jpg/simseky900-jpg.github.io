@@ -61,7 +61,7 @@ const full=Math.min(devicePixelRatio,3),LEVEL=phone?[{pr:1.25,tiles:9,trees:3,fi
 const weak=phone&&died;let level=phone?weak?0:1:2;
 let back=null;if(died||lost)try{back=JSON.parse(store.get('istanbul-yer'))}catch{}
 const width=k=>E2(7,byClass(.8*k,.5*k,0,0,0,0,0),10,byClass(1.7*k,1.3*k,.8*k,.5*k,0,0,0),12,byClass(3*k,2.4*k,1.7*k,1.3*k,.7*k,.3*k,0),14,byClass(6*k,5*k,4*k,3.4*k,2.6*k,1.3*k,.7*k),17,byClass(24*k,22*k,19*k,17*k,14*k,10*k,5*k));
-const map=new maplibregl.Map({container:'map',attributionControl:false,maxPitch:72,minZoom:6.6,maxZoom:18.4,dragRotate:true,fadeDuration:180,
+const map=new maplibregl.Map({container:'map',attributionControl:false,maxPitch:72,minZoom:6.6,maxZoom:19.6,dragRotate:true,fadeDuration:180,
   center:[28.9745,41.0135],zoom:small()?14.9:15.35,pitch:66,bearing:24,...back,maxBounds:[[27.3,40.4],[30.6,41.95]],
   canvasContextAttributes:{antialias:devicePixelRatio<1.5},locale:{'Map.Title':'İstanbul semtleri haritası'},
   style:{version:8,sources:{
@@ -181,7 +181,7 @@ async function photo(x,y,size){                          // satellite image unde
   const im=await p,c=el('canvas');c.width=c.height=256;c.getContext('2d').drawImage(im,(x&7)*256,(y&7)*256,256,256,0,0,256,256);return c;
 }
 async function buildings(){
-  try{const earcut=local?await getJSON('motor/earcut.min.json'):await fetch('motor/earcut.min.js').then(r=>r.text());bina=binaKatmani(map,{tile,photo,photoSize,earcut,from:13.4,phone,shadow:phone?weak?2048:3072:4096,level:()=>LEVEL[level]});map.addLayer(bina);window.bina=bina;light();bina.refresh();sharpen()}catch(e){console.warn('bina',e);bina=null}
+  try{const earcut=local?await getJSON('motor/earcut.min.json'):await fetch('motor/earcut.min.js').then(r=>r.text());bina=binaKatmani(map,{tile,photo,photoSize,earcut,simge:SIMGEYER,from:13.4,phone,shadow:phone?weak?2048:3072:4096,level:()=>LEVEL[level]});map.addLayer(bina);window.bina=bina;light();bina.refresh();sharpen()}catch(e){console.warn('bina',e);bina=null}
 }
 
 /* ---------- names laid on the water ---------- */
@@ -201,10 +201,13 @@ async function waterNames(){
 /* ---------- places and their lettering ---------- */
 const fold=s=>s.toLocaleLowerCase('tr').replace(/ı/g,'i').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const slug=s=>fold(s).replace(/ /g,'-');
-const KIND={s:'Semt',m:'Mahalle',k:'Köy',h:'Havalimanı',i:'İlçe'};
-let P=[],D=[],ALL=[],sel=null,mah=null,cuts=null;const byName=new Map();
-const cls=p=>p.k==='i'?'c':p.k==='m'?'m':'s',text=p=>p.k==='m'?p.n+' Mah.':p.n;
-const FROM={0:12.4,1:9.9,2:11.1,3:13.2};
+const KIND={y:'Yapı',s:'Semt',m:'Mahalle',k:'Köy',h:'Havalimanı',i:'İlçe'};
+let P=[],D=[],Y=[],ALL=[],sel=null,mah=null,cuts=null;const byName=new Map();
+const GR={c:['Cami','Camiler'],b:['Bizans mirası','Bizans mirası'],s:['Saray, kasır ve çeşme','Saray, kasır ve çeşmeler'],k:['Kule ve hisar','Kuleler ve hisarlar'],m:['Kamu ve kültür yapısı','Garlar, çarşılar, okullar, sahneler'],h:['Kilise ve tarihî bina','Kiliseler ve tarihî binalar'],t:['Stadyum','Stadyumlar'],g:['Gökdelen ve otel','Gökdelenler ve oteller']};
+const cls=p=>p.k==='i'?'c':p.k==='m'?'m':p.k==='y'?'s y':'s',text=p=>p.k==='m'?p.n+' Mah.':p.n;
+const FROM={0:12.4,1:9.9,2:11.1,3:13.2,4:14.7};
+const spot=p=>{                                       // screen point of a name; landmark names float above the roof
+  const q=map.project([p.x,p.y]);if(p.k!=='y'||!bina||map.getZoom()<13.5)return q;const b=map.getBearing()*rad,e=map.project([p.x+Math.cos(b)*50/(111320*cosL),p.y-Math.sin(b)*50/110950]);q.y-=(p.v.h+3)*Math.hypot(e.x-q.x,e.y-q.y)/50*Math.sin(map.getPitch()*rad);return q};
 const wants=(p,z)=>p.k==='i'?z<12.4:(z>=FROM[p.t]&&(p.k!=='m'||on.mah));
 const size=(p,z)=>p.k==='i'?Math.min(24,12.5+Math.max(0,z-8.2)*3.1):p.k==='m'?13+Math.max(0,z-15):p.t<2?Math.min(18,13.5+Math.max(0,z-10.4)*.9):Math.min(16,13+Math.max(0,z-11.4)*.8);
 const pen=el('canvas').getContext('2d'),live=new Map(),layer=$('labels');
@@ -221,7 +224,7 @@ function choose(){
   const first=sel?[sel]:[];
   for(const p of [...first,...ALL]){
     if(keep.has(p)||(p!==sel&&!wants(p,z))||!see(p.x,p.y))continue;
-    const q=map.project([p.x,p.y]),f=size(p,z),w=wide(p)*f/2+5,h=f*1.2,edge=live.get(p)?.on?0:3,far=q.y<H*.3?5:0;   // looser spacing towards the horizon
+    const q=spot(p),f=size(p,z),w=wide(p)*f/2+5,h=f*1.2,edge=live.get(p)?.on?0:3,far=q.y<H*.3?5:0;   // looser spacing towards the horizon
     const b=p.k==='i'?[q.x-w,q.y-h/2-2,q.x+w,q.y+h/2+2]:[q.x-w,q.y-h-9,q.x+w,q.y+5];
     if(p!==sel&&!free(b[0]-edge-far,b[1]-edge-far,b[2]+edge+far,b[3]+edge+far))continue;
     taken.push(b);keep.add(p);
@@ -232,7 +235,7 @@ function choose(){
   for(const[p,l]of live){if(!keep.has(p)){if(l.on){l.on=false;l.off=performance.now()}else if(performance.now()-l.off>400){l.e.remove();live.delete(p)}}}
   move();requestAnimationFrame(()=>{for(const l of live.values())l.e.classList.toggle('in',!!l.on)});
 }
-function move(){for(const[p,l]of live){const q=map.project([p.x,p.y]);l.e.style.transform=`translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`}}
+function move(){for(const[p,l]of live){const q=spot(p);l.e.style.transform=`translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`}}
 let last=0;
 map.on('render',()=>{move();const t=performance.now();if(map.isMoving()&&t-last>140){last=t;choose()}});
 map.on('idle',choose);map.on('moveend',choose);
@@ -266,28 +269,51 @@ function section(c){                                   // west-east cut through 
 }
 const X_='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 function unpick(){sel=null;outline();$('card').hidden=true;body.classList.remove('carded');choose();if(location.hash)history.replaceState(null,'',location.pathname+location.search)}
+let hand=0;for(const e of['mousedown','touchstart','wheel'])map.on(e,()=>hand++);
+function visit(p,bottom,top,pad){                       // stand in front of the building, slightly to one side, the whole of it in the free part of the screen
+  const v=p.v,[x0,y0,x1,y1]=v.b,turn={u:0,r:90,l:270}[v.f]??180,side=turn%180,w=side?y1-y0:x1-x0,d=side?x1-x0:y1-y0,pitch=v.p||(v.h>120?58:62),sn=Math.sin(pitch*rad),cs=Math.cos(pitch*rad),c=Math.cos(28*rad),s=Math.sin(28*rad);
+  const W=innerWidth-pad.left-pad.right,H=bottom-top-46,D=innerHeight/2/Math.tan(.6435011/2),B=((v.k[2]+turn+180+28)%360),b=B*rad,per=40075016*cosL/512;
+  const floor=(x,y)=>{x-=innerWidth/2;y-=innerHeight/2;const g=-y*D/Math.max(D*cs*.25,D*cs+y*sn);return[x*(D+g*sn)/D,g]};   // screen point to the ground plane, in pixels at the centre of the view
+  let k=Math.min(W*.80/Math.max(8,w*c+d*s),H*.86/Math.max(7,v.h*sn*1.05+(w*s+d*c)*cs*.95));k=Math.max(2**13.6/per,Math.min(2**19.4/per,k));      // pixels per metre at the building
+  const from=(lng,lat,[x,y],m)=>[lng+(x*Math.cos(b)+y*Math.sin(b))/m/(111320*cosL),lat+(y*Math.cos(b)-x*Math.sin(b))/m/110950],mine=hand;
+  const aim=rise=>{const f=floor(pad.left+W/2,Math.min(bottom-8,(top+46+bottom)/2+v.h*sn*k/2)+rise*sn*k),m=k*(D+f[1]*sn)/D;return{center:from(p.x,p.y,[-f[0],-f[1]],m),zoom:Math.log2(m*per),bearing:B,pitch}};
+  let o=aim(0),n=0;travel(o);
+  const high=c=>map.queryTerrainElevation?.(c)||0,t=setInterval(()=>{      // the ground arrives after the flight and lifts the view: aim again
+    if(sel!==p||hand!==mine||n>11)return clearInterval(t);if(map.isMoving()||gliding)return;n++;
+    const c=map.getCenter(),e=high(c);o=aim(Math.max(-80,Math.min(80,high([p.x,p.y])-e)));
+    if(Math.hypot((c.lng-o.center[0])*111320*cosL,(c.lat-o.center[1])*110950)*k>12||Math.abs(map.getZoom()-o.zoom)>.03||Math.abs(map.getCenterElevation()-e)>2)glide({...o,elevation:high(o.center)})},500);
+}
 async function pick(p,go=true){
   sel=p;close();outline();stop();
   const card=$('card'),x=el('button',{className:'x',type:'button',onclick:unpick,innerHTML:X_});x.setAttribute('aria-label','Kapat');
-  const isD=p.k==='i',near=isD?P.filter(q=>q.c===p.n&&q.k!=='m'&&q.n!==p.n).sort((a,b)=>a.t-b.t||a.n.localeCompare(b.n,'tr')):P.filter(q=>q!==p&&(p.k==='m'||q.k!=='m')&&q.n!==p.n).sort((a,b)=>dist(p,a)-dist(p,b)).slice(0,5);
+  const isD=p.k==='i',isY=p.k==='y',near=isY?Y.filter(q=>q!==p).sort((a,b)=>dist(p,a)-dist(p,b)).slice(0,5):isD?P.filter(q=>q.c===p.n&&q.k!=='m'&&q.n!==p.n).sort((a,b)=>a.t-b.t||a.n.localeCompare(b.n,'tr')):P.filter(q=>q!==p&&(p.k==='m'||q.k!=='m')&&q.n!==p.n).sort((a,b)=>dist(p,a)-dist(p,b)).slice(0,5);
   const rows=el('div',{className:'go'},...near.map(q=>{const km=dist(p,q),b=el('button',{type:'button',onclick:()=>pick(q)}),s=svg('svg',{viewBox:'0 0 24 24','aria-hidden':'true'},svg('path',{d:'M12 21V4M6 10l6-6 6 6'}));
     s.style.transform=`rotate(${Math.atan2((q.x-p.x)*cosL,q.y-p.y)/rad}deg)`;b.append(s,text(q),el('small',{textContent:isD?KIND[q.k]:long(Math.round(km*100)*10)}));return b}));
-  const head=[x,el('h2',{textContent:p.k==='m'?p.n+' Mahallesi':p.n}),el('p',{textContent:isD?`${side(p.side)} ilçesi, yaklaşık ${num(Math.round(p.km2))} km²`:`${KIND[p.k]}, ${p.c}, ${side(byName.get(p.c).side)}`})];
+  const head=[x,el('h2',{textContent:p.k==='m'?p.n+' Mahallesi':p.n}),el('p',{textContent:isY?`${GR[p.v.t][0]}, ${p.c}, ${side(byName.get(p.c).side)}`:isD?`${side(p.side)} ilçesi, yaklaşık ${num(Math.round(p.km2))} km²`:`${KIND[p.k]}, ${p.c}, ${side(byName.get(p.c).side)}`})];
   card.replaceChildren(...head,rows,el('a',{href:`https://www.google.com/maps/search/?api=1&query=${p.y.toFixed(5)},${p.x.toFixed(5)}`,target:'_blank',rel:'noopener',textContent:"Google Haritalar'da aç"}));
   if(isD)rows.style.marginTop='14px';
-  card.hidden=false;card.scrollTop=0;body.classList.add('carded');
+  card.hidden=false;card.scrollTop=0;body.classList.add('carded');body.classList.toggle('yapi',isY);
   if(location.hash!=='#'+p.id)history.replaceState(null,'','#'+p.id);
   const phone=small(),pad=phone?{left:0,right:0,top:130,bottom:card.offsetHeight}:{left:352,right:52,top:0,bottom:0};
   if(isD){outline(p.rings);if(go){const b=new maplibregl.LngLatBounds();p.rings.flat().forEach(c=>b.extend(c));const cam=map.cameraForBounds(b,{padding:{left:pad.left+30,right:pad.right+30,top:pad.top+40,bottom:pad.bottom+40},bearing:map.getBearing(),maxZoom:13.4});if(cam)travel({center:cam.center,zoom:cam.zoom})}}
+  else if(isY){if(go)visit(p,phone?card.getBoundingClientRect().top:innerHeight-60,phone?92:0,pad)}
   else if(go)travel({center:[p.x,p.y],zoom:Math.max(map.getZoom(),p.k==='m'?16:15.7),pitch:map.getPitch()>5?64:0,offset:[(pad.left-pad.right)/2,(pad.top-pad.bottom)/2]});
   choose();
+  if(isY){const it=(t,v)=>el('div',{},el('dt',{textContent:t}),el('dd',{textContent:v}));rows.before(el('dl',{className:'yp'},it('yapım',p.v.y),...(p.v.m?[it(/Ceneviz|dönemi/.test(p.v.m)?'yapan':'mimar',p.v.m)]:[]),...(p.v.s?[it('yükseklik',num(p.v.s)+' m')]:[])));return}
   if(isD)return;
   cuts??=getJSON('kesit.json').catch(()=>{cuts=null;return[]});
   cuts.then(a=>{const c=a[p.i];if(!c||sel!==p)return;const it=(t,v)=>el('div',{},el('dt',{textContent:t}),el('dd',{textContent:v}));
     rows.before(section(c),el('dl',{},it('rakım',num(c[0])+' m'),it('denize uzaklık',long(c[1])),it('500 m içinde bina',num(c[2]))))});
   if(p.poly){mah??=getJSON('mahalle.json').then(a=>new Map(a)).catch(()=>{mah=null;return new Map()});const r=(await mah).get(p.i);if(r&&sel===p)outline(rings(r,2))}
 }
-const travel=o=>calm?map.jumpTo(o.offset?{center:o.center,zoom:o.zoom}:o):map.flyTo({...o,speed:1.1,curve:1.35,essential:true});
+let air=null;                                          // height of the ground under a flying view; the engine leaves it at the start value
+map.transformCameraUpdate=({center,elevation})=>{if(air===null)return{};const e=map.queryTerrainElevation(center);if(e!==null)air+=(e-air)*.14;return{elevation:air}};
+map.on('moveend',()=>air=null);
+const travel=o=>{if(calm){map.easeTo({...o,duration:0,essential:true});return}map.stop();air=map.getCenterElevation();map.flyTo({...o,speed:1.1,curve:1.35,essential:true})};
+let gliding=0;
+function glide(o,ms=450){                              // short correction that also moves the ground height
+  if(calm){map.jumpTo(o);return}const c=map.getCenter(),z=map.getZoom(),e=map.getCenterElevation(),t0=performance.now(),mine=hand,id=++gliding;
+  const f=now=>{if(id!==gliding||hand!==mine)return;const t=Math.min(1,Math.max(0,(now-t0)/ms)),k=t*t*(3-2*t),m=(a,b)=>a+(b-a)*k;map.jumpTo({center:[m(c.lng,o.center[0]),m(c.lat,o.center[1])],zoom:m(z,o.zoom),elevation:m(e,o.elevation),bearing:o.bearing,pitch:o.pitch});if(t<1)requestAnimationFrame(f);else gliding=0};requestAnimationFrame(f)}
 
 /* ---------- search ---------- */
 const list=$('list'),q=$('q');let pos=-1;
@@ -301,6 +327,11 @@ function search(){
     if(!r.length)list.append(el('p',{textContent:`“${q.value.trim()}” bulunamadı. Yazımı kontrol edin ya da ilçe adıyla deneyin.`}))}
   list.hidden=false;list.scrollTop=0;$('clear').hidden=false;$('card').hidden=true;body.classList.add('searching');q.setAttribute('aria-expanded','true');
 }
+function works(){                                      // the hundred buildings, by kind
+  shut();stop();pos=-1;list.replaceChildren(...Object.entries(GR).flatMap(([t,g])=>{const a=Y.filter(p=>p.v.t===t).sort((a,b)=>a.n.localeCompare(b.n,'tr'));return[el('h2',{textContent:g[1]}),el('div',{className:'tek'},...a.map(p=>{const b=item(p);if(!b.lastChild.matches('small'))b.append(el('small',{textContent:p.c}));return b}))]}));
+  list.hidden=false;list.scrollTop=0;$('clear').hidden=false;$('card').hidden=true;body.classList.add('searching');
+}
+$('imza').onclick=()=>{if(Y.length)works()};
 function close(){list.hidden=true;q.value='';$('clear').hidden=true;body.classList.remove('searching');q.setAttribute('aria-expanded','false');q.blur();if(sel)$('card').hidden=false}
 q.addEventListener('focus',()=>{q.select();search()});q.addEventListener('input',search);$('clear').onclick=()=>{q.value='';close()};
 $('col').addEventListener('keydown',e=>{if(list.hidden)return;const b=[...list.querySelectorAll('button')];
@@ -366,7 +397,8 @@ Promise.all([getJSON('ilceler.json'),getJSON('semtler.json')]).then(async([a,b])
   D=a.map(([n,s,x,y,g])=>{const r=rings(g,4);return{n,c:n,k:'i',t:-1,side:s,x,y,rings:r,km2:Math.abs(r.reduce((t,q)=>t+area(q),0)),id:slug(n),f:fold(n)}});D.forEach(d=>byName.set(d.n,d));
   P=b.map(([n,c,k,t,x,y,poly],i)=>({n,c,k,t,i,poly,x,y,id:slug(c+' '+n),f:fold(n)}));
   // big districts first, so the crowded centre does not push them out
-  ALL=[...D.slice().sort((p,q)=>(q.n==='Fatih')-(p.n==='Fatih')||q.km2-p.km2),...P];
+  Y=Object.entries(SIMGEYER).map(([id,v])=>({n:v.n,c:v.c,k:'y',t:4,x:v.k[0],y:v.k[1],v,id:'yapi-'+id,f:fold(v.n)}));
+  ALL=[...D.slice().sort((p,q)=>(q.n==='Fatih')-(p.n==='Fatih')||q.km2-p.km2),...P.filter(p=>p.k!=='m'),...Y,...P.filter(p=>p.k==='m')];
   choose();await ready;route();addEventListener('hashchange',route);
 }).catch(()=>{$('card').hidden=false;$('card').replaceChildren(el('h2',{textContent:'Semtler yüklenemedi'}),el('p',{textContent:'Bağlantınızı kontrol edip sayfayı yenileyin.'}))});
 window.harita=map;

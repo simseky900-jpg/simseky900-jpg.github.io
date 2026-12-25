@@ -14,6 +14,8 @@ Sonra tarayıcıda http://localhost:8000 adresini açın.
 |---|---|
 | `harita.js`, `harita.css` | Harita, ışık, arama, Boğaz uçuşu. Renkler `harita.js` içindeki `PAL` tablosunda |
 | `bina.js` | Bina motoru: çatı, cephe, kubbe, ağaç ve gölgeler (MapLibre özel katmanı, WebGL2) |
+| `simge.js` | 100 imza yapının elle yazılmış 3B modelleri (`SIMGE`) ve onları kuran küçük geometri takımı |
+| `simge-yer.js` | Bu yapıların yeri, yönü, adı, tarihi ve altından kaldırılan düz binaların sınırları |
 | `k/`, `dizin.json` | `[anahtar, base64]` satırları: `v/` vektör (MVT), `d/` yükseklik (terrarium), `b/` yapı yoğunluğu |
 | `t/` | Uydu karoları (2048 px WebP) |
 | `cevre.json` | Deniz derinliği basamakları ve çevre |
@@ -25,6 +27,10 @@ Sonra tarayıcıda http://localhost:8000 adresini açın.
 Kaynaklar: © OpenStreetMap katkıcıları (ODbL) ve Overture Maps 2026-12-16; Terrain Tiles (SRTM, ETOPO1 ve ötekiler); değiştirilmiş Copernicus Sentinel verisi (27 Temmuz 2026); merkezdeki semt konumları Ahmet Kargın'ın (@haritaverii) haritasından.
 
 Yakın plan fotoğraflar Esri World Imagery'den canlı gelir (Esri, Vantor, Earthstar Geographics); paketlenemez, çoğaltılamaz. Dış siteye izin verilmeyen yerde sayfa `t/` içindeki Sentinel-2 görüntüsüne döner. Bina yükseklikleri: OSM'de bilinenler; ötekiler GlobalBuildingAtlas tahmini (TUM, CC BY-NC 4.0, yalnızca ticari olmayan kullanım), 81 bin bilinen binaya göre düzeltildi. Pencere ve cephe renkleri temsilidir. Ağaçlar fotoğraftaki koyu yeşilden türetilir; binalar her karoda fotoğrafa otomatik hizalanır (`align`). Köprüler `BR` tablosundaki ölçülerle yaklaşık çizilir.
+
+## 100 imza yapı
+
+Aramanın altındaki **100 imza yapı** düğmesi listeyi açar, `#yapi-galata` gibi bir adres doğrudan yapıya götürür. Planlar OpenStreetMap ve Overture Maps izdüşümlerinden, yükseklikler yayımlanmış ölçülerden alındı; biçimler uydu görüntüsü ve fotoğraflara bakılarak kodlandı. Küçük süslemeler sadeleştirildi, ölçüsü yayımlanmamış yerler yaklaşıktır.
 
 ## Telefon ve yayın
 

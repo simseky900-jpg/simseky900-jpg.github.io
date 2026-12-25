@@ -21,6 +21,7 @@ button svg,.bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-
 .lb.s span{font-weight:640;transform:translate(-50%,-100%);padding-bottom:7px}
 .lb.m span{font-weight:520;font-stretch:78%;transform:translate(-50%,-100%);padding-bottom:6px;opacity:.86}
 .lb.s::after,.lb.m::after{content:"";position:absolute;left:-3.5px;top:-3.5px;width:7px;height:7px;border-radius:50%;background:var(--erg);box-shadow:0 0 0 1.5px var(--halo)}
+.lb.y::after{display:none}.lb.y span{font-weight:700;padding-bottom:3px}.lb.y span::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;background:var(--erg);transform:rotate(45deg) translateY(-1px);box-shadow:0 0 0 1.5px var(--halo)}.lb.on.y span::before{background:#fff;box-shadow:none}
 .lb.m::after{width:5px;height:5px;left:-2.5px;top:-2.5px;background:var(--lab)}
 .lb:hover span{color:var(--erg)}.night .lb:hover span{color:#ff8dc0}
 .lb.on{z-index:5;opacity:1}.lb.on span{color:#fff;background:var(--erg);-webkit-text-stroke:0;padding:6px 12px;font-weight:700;transform:translate(-50%,calc(-100% - 12px));opacity:1}
@@ -36,7 +37,7 @@ h1{margin:0 0 18px;font-size:46px;line-height:.92;font-weight:830;font-stretch:1
 #q:focus-visible{outline:0;box-shadow:none}
 .bar:focus-within{box-shadow:inset 0 0 0 3px #fff}
 #clear{width:44px;height:44px;display:grid;place-items:center;margin-right:-11px}#clear:not([hidden])+#lens{display:none}
-#fly{display:flex;align-items:center;justify-content:space-between;width:calc(100% + 40px);margin:0 -20px;padding:0 20px;height:50px;background:#8d0f49;font-weight:640}
+.act{display:flex;margin:0 -20px;height:50px;background:#8d0f49;font-weight:640}.act button{display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap}#imza{padding:0 16px 0 20px;border-right:1.5px solid #ffffff4d}#fly{flex:1;padding:0 16px}#imza:hover{background:#73093a}
 #fly:hover{background:#73093a}#fly svg{transition:transform .2s}#fly:hover svg{transform:translateX(4px)}
 /* the hair of radius stops Chromium from treating these scrollers as opaque and skipping the map behind them */
 #list,#card,#layers{border-radius:.5px}
@@ -103,16 +104,18 @@ h1{margin:0 0 18px;font-size:46px;line-height:.92;font-weight:830;font-stretch:1
   :root{--col:100%}
   #col{pointer-events:none;height:calc(100% - var(--bar))}#col>*{pointer-events:auto}
   header{padding:12px 16px 0;margin-right:52px}h1{font-size:27px;margin-bottom:10px}
-  .bar,#fly{margin-inline:-16px;padding-inline:16px}#fly{width:calc(100% + 32px);height:44px}#q{height:46px}
+  .bar,.act{margin-inline:-16px}.bar{padding-inline:16px}.act{height:44px}#imza{padding:0 12px 0 16px}#fly{padding:0 12px}#q{height:46px}
   #tools button{width:52px;height:46px}
   #list{margin-right:52px}
   #card{margin-top:auto;max-height:50%;flex:none;padding-top:16px}
   #card h2{font-size:28px;margin-left:16px}#card>p{margin-inline:16px}#card dl{padding-inline:16px}#card .sec{height:84px;margin-top:6px}#card a{margin-inline:16px}
-  .carded #src,.carded #tag{display:none}
-  .searching #fly{display:none}#ticks span:nth-child(odd){display:none}
+  .carded #src,.carded #tag,.carded .act{display:none}.yapi #card{max-height:min(36%,250px)}
+  .searching .act{display:none}#ticks span:nth-child(odd){display:none}
 }
-@media(max-height:560px){h1{font-size:28px}#fly{display:none}}
+@media(max-height:560px){h1{font-size:28px}.act{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 #src{bottom:calc(var(--bar) + 38px)}
 @media(max-height:480px) and (min-width:761px){#src{right:52px}}
+#list .tek{padding-bottom:6px}#card dl.yp{display:block}#card dl.yp div{display:flex;flex-direction:row;justify-content:flex-start;gap:14px;align-items:baseline;padding:5px 0}#card dl.yp dt{flex:0 0 72px}#card dl.yp dd{font-size:16px;line-height:1.3}
+#labels{isolation:isolate}
